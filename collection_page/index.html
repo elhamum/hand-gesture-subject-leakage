@@ -1,0 +1,546 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Hand Gesture Pilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a short research protocol a colleague runs through on a phone or laptop
+   IDEA a printed lab protocol sheet: numbered gesture slots ticked off one by one
+   PICTURE the live camera with the 21 hand points drawn over it, large
+   COLOUR white ground, ink #121212, red #e3120b for record/marks, slate #2e6f8e for done, pale #e3ecf0 panels
+   TYPE Source Serif 4 600 titles + Inter text
+   LAYOUT laptop: camera left (60%), gesture card + strip right; phone: title, camera, gesture card, buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#4d5a61,#a9b8c0);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#7cc0dd);--panel:light-dark(#e3ecf0,#1a2830);--line:light-dark(#c9d6dc,#2c3d47);--hand:light-dark(#f6d7bd,#c99a78)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+header.band{padding-bottom:8px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:13px;padding:3px 10px;border-radius:2px}
+h1{font:600 clamp(32px,5vw,48px)/1.05 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:12px 0 8px}
+h2{font:600 26px/1.15 "Source Serif 4",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px}
+p{margin:0 0 12px;max-width:66ch}
+.lede{color:var(--mute);font-size:17px}
+.panel{background:var(--panel);border-radius:6px;padding:20px}
+.grid2{display:grid;gap:24px}
+@media(min-width:820px){.grid2{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+ul.facts{margin:0 0 12px;padding-left:20px}
+ul.facts li{margin-bottom:6px}
+label{font-weight:500}
+input[type=text]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%;max-width:16em;text-transform:uppercase}
+.field{margin-bottom:16px}
+.hint{font-size:14px;color:var(--mute);margin-top:4px}
+.choice{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.choice label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:10px 14px;background:var(--bg);cursor:pointer;font-weight:400}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.check input{width:20px;height:20px;margin-top:3px;flex:none}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:46px;padding:0 20px;border-radius:4px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.ok{background:var(--slate);border-color:var(--slate);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cam{position:relative;background:#0b1114;border-radius:6px;overflow:hidden;aspect-ratio:4/3;width:100%}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .msg{position:absolute;left:12px;right:12px;bottom:12px;color:#fff;font-size:14px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:4px}
+.cam .count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 120px/1 "Source Serif 4",serif;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.gwrap{display:flex;gap:16px;align-items:center}
+.gpic{width:clamp(96px,22vw,140px);flex:none;background:var(--panel);border-radius:8px;padding:6px}
+.gpic svg,.refcard svg{display:block;width:100%;height:auto}
+.refgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-width:720px;margin:8px 0 16px}
+.refcard{background:var(--panel);border-radius:6px;padding:6px 6px 4px;text-align:center;font-size:14px;font-weight:500}
+.hand{fill:var(--hand);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
+.lips{fill:var(--red);opacity:.8}
+.gest{font:600 clamp(36px,6vw,56px)/1 "Source Serif 4",Georgia,serif;letter-spacing:-.02em;margin:4px 0 8px}
+.step{color:var(--mute);font-size:14px}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0}
+.chip{border:1px solid var(--line);border-radius:4px;padding:6px 4px;text-align:center;font-size:13px;background:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.now{border-color:var(--red);color:var(--red);font-weight:600}
+.chip.done{background:var(--slate);border-color:var(--slate);color:#fff}
+.meter{height:8px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .15s}
+.note{border-left:3px solid var(--red);padding:8px 12px;background:var(--panel);font-size:15px;margin:12px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;height:120px;font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.filebtn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:4px;background:var(--red);color:#fff;font-weight:600;cursor:pointer;position:relative}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.filebtn[hidden]{display:none}
+.ownerbox{border-top:1px solid var(--line);margin-top:28px;padding-top:20px}
+@media(max-width:600px){.refgrid{gap:6px}.refcard{font-size:12px;padding:4px 2px}.strip{grid-template-columns:repeat(5,minmax(0,1fr))}.chip{font-size:12px}.cam .count{font-size:90px}}
+</style>
+
+<header class="band">
+  <span class="tab">Small pilot study</span>
+  <h1>Hand gesture pilot</h1>
+  <p class="lede">Ten hand signs in front of your camera, about five minutes. It helps me check whether my gesture recognition model works on people it has never seen.</p>
+</header>
+
+<main>
+<section id="s-start" class="band">
+  <div class="grid2">
+    <div>
+      <h2>Before you start</h2>
+      <ul class="facts">
+        <li>The page finds your hand in the camera picture and keeps only 21 points per frame (finger joints as numbers between 0 and 1).</li>
+        <li>No photo or video is saved or sent anywhere. The camera picture stays in your browser.</li>
+        <li>I do not ask your name. I give your data a number (P01, P02 …) when it reaches me.</li>
+        <li>The data goes into a journal paper on hand gesture recognition (MediaPipe landmarks), reported as a small pilot of two or three people.</li>
+        <li>You can stop at any time. If you change your mind later, tell me and I will delete your data.</li>
+      </ul>
+      <p class="hint">Please use your phone. For each sign the page opens your phone camera, you take a photo, and the page reads the hand points from it. If nothing happens when you tap the photo button inside WhatsApp, open the link in Chrome or Safari instead (menu ⋮ or the share icon, then "Open in browser").</p>
+    </div>
+    <form id="startForm" class="panel" novalidate>
+      <div class="field">
+        <label>Which hand will you use?</label>
+        <div class="choice">
+          <label><input type="radio" name="hand" value="right" checked> Right hand</label>
+          <label><input type="radio" name="hand" value="left"> Left hand</label>
+        </div>
+        <div class="hint">Use the same hand for all ten signs.</div>
+      </div>
+      <div class="field">
+        <label class="check"><input id="consent" type="checkbox"> I have read the points on the left and I agree that my hand landmark data is used for this study.</label>
+      </div>
+      <div class="row">
+        <button id="startBtn" class="go" type="submit" disabled>Start</button>
+        <span id="loadState" class="hint">Loading the hand model…</span>
+      </div>
+      <p id="startErr" class="note" hidden></p>
+    </form>
+  </div>
+  <h2 style="margin-top:28px">The ten signs</h2>
+  <p class="hint">Simple drawings of a right hand, palm towards the camera unless it says otherwise. With your left hand, make the mirror image.</p>
+  <div class="refgrid" id="refGrid"></div>
+</section>
+
+<section id="s-cap" class="band" hidden>
+  <div class="grid2">
+    <div>
+      <div class="cam" id="cam">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="count" id="count" hidden></div>
+        <div class="msg" id="camMsg">Starting camera…</div>
+      </div>
+      <div id="photoBox" hidden>
+        <div class="note">Take two good photos of your hand for each sign. Tap the red button, use the front camera, hold the sign with your whole hand and wrist in the picture, and take the photo. Hold the phone close enough that your hand fills about a third of the photo. If a photo is not good enough, the page tells you why and asks for another one. The photos stay on your phone; the page keeps only the hand points.</div>
+        <p class="hint">On a laptop the button opens a file picker, so a phone is easier.</p>
+      </div>
+    </div>
+    <div>
+      <div class="step" id="stepLbl">Sign 1 of 10</div>
+      <div class="gwrap"><div class="gpic" id="gPic" aria-hidden="true"></div><div class="gest" id="gName">call</div></div>
+      <p id="gDesc"></p>
+      <p class="hint">Hold your hand still about 40 to 60 cm from the camera, with the whole hand inside the picture.</p>
+      <div class="meter"><i id="meter"></i></div>
+      <div class="hint" id="capState">Press Record, then hold the sign for 3 seconds.</div>
+      <div class="row" style="margin-top:14px">
+        <button id="recBtn" class="go" type="button">Record</button>
+        <label id="photoBtnWrap" class="filebtn" hidden><span id="photoLbl">Take photo</span><input id="photoIn" type="file" accept="image/*" capture="user"></label>
+        <button id="redoBtn" type="button" hidden>Start this sign again</button>
+        <button id="nextBtn" class="ok" type="button" disabled>Save and next</button>
+      </div>
+      <div class="strip" id="strip"></div>
+      <ul class="hint" id="photoList" style="margin:8px 0 0;padding-left:20px"></ul>
+      <p class="hint" id="saveState"></p>
+    </div>
+  </div>
+</section>
+
+<section id="s-done" class="band" hidden>
+  <h2>Thank you, that's all ten</h2>
+  <p id="doneMsg"></p>
+  <div class="scroll"><table id="sumTable"><thead><tr><th>Sign</th><th class="n">Good photos</th><th class="n">Photos taken</th></tr></thead><tbody></tbody></table></div>
+  <div id="sendBox" class="panel" style="margin-top:20px">
+    <h2>Send your data</h2>
+    <p id="sendTxt">Your data is only numbers, no pictures. The easiest way to send it is as a WhatsApp message:</p>
+    <ol style="margin:0 0 14px;padding-left:22px">
+      <li>Tap "Copy my data".</li>
+      <li>Open WhatsApp and the chat with me.</li>
+      <li>Press and hold in the message box, tap Paste, then Send.</li>
+    </ol>
+    <div class="row">
+      <button id="copyBtn" class="go" type="button">Copy my data</button>
+      <button id="dlBtn" type="button">Or download it as a file</button>
+    </div>
+    <p class="hint" id="dlState"></p>
+    <details><summary class="hint">Show the data</summary><textarea id="csvBox" readonly></textarea></details>
+  </div>
+  <div class="row" style="margin-top:16px"><button id="againBtn" type="button">Start again</button></div>
+</section>
+
+</main>
+
+<script type="module">
+{
+const GESTURES = [
+  ["call", "Thumb and little finger out, the other three fingers folded, like a phone."],
+  ["dislike", "Thumb pointing down, other fingers closed."],
+  ["fist", "A closed fist facing the camera."],
+  ["like", "Thumb up, other fingers closed."],
+  ["mute", "Index finger up in front of your lips, as in \"shh\"."],
+  ["ok", "Thumb and index finger touching in a circle, the other fingers up."],
+  ["one", "Only the index finger up."],
+  ["palm", "Open hand, palm facing the camera, fingers up."],
+  ["peace", "Index and middle finger up in a V, palm facing the camera."],
+  ["rock", "Index and little finger up, middle and ring finger folded under the thumb."]
+];
+const FRAMES_TRY = 15, FRAME_GAP_MS = 200, PHOTOS_PER = 2, MAX_TRIES = 6;
+// quality rules for a photo to count (others are kept in the CSV with accepted=false)
+const MIN_SCORE = 0.8, MIN_SIZE = 0.2, EDGE = 0.03;
+const $ = id => document.getElementById(id);
+const S = { code: "", hand: "right", idx: 0, rows: [], pending: [], live: true, landmarker: null, mode: null, stream: null, recording: false, lastRes: null, lastMs: 0, uid: null };
+const sess = Math.random().toString(36).slice(2, 8);
+
+
+// ---------- gesture drawings (original, simple) ----------
+const HAND = {
+  call:   { ext: [0,0,0,1], thumb: "side" },
+  dislike:{ ext: [0,0,0,0], thumb: "up", flip: true },
+  fist:   { ext: [0,0,0,0], thumb: "across" },
+  like:   { ext: [0,0,0,0], thumb: "up" },
+  mute:   { ext: [1,0,0,0], thumb: "across", lips: true },
+  ok:     { ext: [0,1,1,1], thumb: "ring", spread: [0,-4,2,8] },
+  one:    { ext: [1,0,0,0], thumb: "across" },
+  palm:   { ext: [1,1,1,1], thumb: "out", spread: [-8,-2,4,12] },
+  peace:  { ext: [1,1,0,0], thumb: "across", spread: [-12,10,0,0] },
+  rock:   { ext: [1,0,0,1], thumb: "across", spread: [-6,0,0,10] }
+};
+function handSvg(g) {
+  const h = HAND[g], X = [42, 56, 70, 84], L = [40, 46, 42, 32], sp = h.spread || [0, 0, 0, 0];
+  const R = (x, y, w, ht, extra = "") => `<rect class="hand" x="${x}" y="${y}" width="${w}" height="${ht}" rx="${Math.min(w, ht) / 2}" ${extra}/>`;
+  let back = "", front = "";
+  back += R(46, 104, 34, 34);                                    // wrist
+  if (h.lips) back += `<ellipse class="lips" cx="${X[0]}" cy="36" rx="28" ry="10"/>`;
+  X.forEach((x, i) => { if (h.ext[i]) back += R(x - 7, 64 - L[i], 14, L[i] + 14, `transform="rotate(${sp[i]} ${x} 70)"`); });
+  if (h.thumb === "out") back += R(24, 62, 15, 40, 'transform="rotate(-38 32 100)"');
+  if (h.thumb === "side") back += R(24, 64, 15, 40, 'transform="rotate(-70 32 100)"');
+  if (h.thumb === "up") back += R(17, 18, 19, 60, 'transform="rotate(-10 26 78)"');
+  const palm = R(33, 62, 64, 56).replace(/rx="[^"]+"/, 'rx="16"');
+  X.forEach((x, i) => { if (!h.ext[i]) front += R(x - 7, 52, 14, 24); });
+  if (h.thumb === "across") front += R(30, 82, 50, 15);
+  if (h.thumb === "ring") front += `<circle cx="${X[0] - 6}" cy="44" r="13" fill="none" stroke="var(--ink)" stroke-width="13"/><circle cx="${X[0] - 6}" cy="44" r="13" fill="none" stroke="var(--hand)" stroke-width="8"/>` + R(26, 54, 15, 34, 'transform="rotate(-25 33 88)"');
+  const body = back + palm + front;
+  return `<svg viewBox="-12 4 150 140" role="img" aria-label="${g}"><g ${h.flip ? 'transform="rotate(180 65 76)"' : ""}>${body}</g></svg>`;
+}
+$("refGrid").innerHTML = GESTURES.map(([g]) => `<div class="refcard">${handSvg(g)}${g}</div>`).join("");
+
+// ---------- model ----------
+let mpErr = null;
+async function loadModel() {
+  try {
+    let vision;
+    try { vision = await import("./lib/vision_bundle.mjs"); }
+    catch (e) { vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs"); }
+    const base = new URL("./lib/", location.href).href;
+    const fileset = { wasmLoaderPath: base + "wasm/vision_wasm_internal.js", wasmBinaryPath: base + "wasm/vision_wasm_internal.wasm" };
+    const buf = new Uint8Array(await (await fetch(base + "hand_landmarker_task.wasm"  /* the .task model, renamed so the host serves it */)).arrayBuffer());
+    S.vision = vision; S.fileset = fileset; S.buf = buf;
+    S.landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetBuffer: buf, delegate: "CPU" }, numHands: 1, runningMode: "VIDEO",
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+    });
+    S.mode = "VIDEO";
+    $("loadState").textContent = "Ready. Tick the box to start.";
+  } catch (e) {
+    mpErr = e;
+    $("loadState").textContent = "";
+    showErr("The hand model could not load in this browser (" + (e && e.message ? e.message : e) + "). Please try Chrome or Safari on a laptop or phone.");
+  }
+  updateStart();
+}
+async function setMode(m) { if (S.mode !== m) { await S.landmarker.setOptions({ runningMode: m }); S.mode = m; } }
+
+function showErr(t) { const p = $("startErr"); p.textContent = t; p.hidden = !t; }
+function updateStart() {
+  const ok = $("consent").checked && S.landmarker;
+  $("startBtn").disabled = !ok;
+}
+$("consent").addEventListener("change", updateStart);
+
+// ---------- strip ----------
+function renderStrip() {
+  $("strip").innerHTML = GESTURES.map(([g], i) => `<div class="chip ${i < S.idx ? "done" : i === S.idx ? "now" : ""}">${g}</div>`).join("");
+  const [g, d] = GESTURES[S.idx] || GESTURES[9];
+  $("stepLbl").textContent = `Sign ${S.idx + 1} of 10`;
+  $("gName").textContent = g; $("gDesc").textContent = d; $("gPic").innerHTML = handSvg(g);
+}
+
+// ---------- start ----------
+$("startForm").addEventListener("submit", async e => {
+  e.preventDefault(); if ($("startBtn").disabled) return;
+  S.code = "ANON"; // the researcher assigns P01, P02 … when the data arrives
+  S.hand = document.querySelector("input[name=hand]:checked").value;
+  S.idx = 0; S.rows = []; S.pending = [];
+  $("s-start").hidden = true; $("s-cap").hidden = false; renderStrip(); resetCapture();
+  try {
+    // The page that hosted the study blocked the live camera, so photo mode is the default. Add #live to the URL to try the live camera.
+    if (location.hash !== "#live") throw new Error("photo mode");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("no camera API");
+    S.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    const v = $("video"); v.srcObject = S.stream; await v.play();
+    S.live = true; $("camMsg").textContent = "Looking for your hand…"; loop();
+  } catch (err) {
+    usePhotos("Camera not available (" + (err && err.name ? err.name : err) + ").");
+  }
+});
+
+function usePhotos(why) {
+  S.live = false;
+  $("cam").hidden = true; $("photoBox").hidden = false;
+  $("recBtn").hidden = true; $("photoBtnWrap").hidden = false;
+  $("redoBtn").hidden = false; resetCapture();
+}
+const accCount = () => S.pending.filter(x => x.accepted).length;
+function photoLabel() {
+  const a = accCount();
+  $("photoBtnWrap").hidden = S.live || a >= PHOTOS_PER;
+  $("photoLbl").textContent = `Take photo ${Math.min(a + 1, PHOTOS_PER)} of ${PHOTOS_PER}`;
+}
+const WHY = {
+  no_hand: "No hand found. Keep your whole hand and wrist in the picture, in good light.",
+  low_threshold: "The hand was hard to see. Try better light and a plain background behind your hand.",
+  low_score: "The page is not sure this is a hand. Try better light, with your hand facing the camera.",
+  small_hand: "Your hand is too small in the picture. Hold the phone closer, so your hand fills about a third of the photo.",
+  cut_off: "Part of your hand is outside the picture. Move the phone back a little."
+};
+const WHY_SHORT = { no_hand: "no hand found", low_threshold: "hand hard to see", low_score: "not sure it is a hand", small_hand: "hand too small", cut_off: "hand cut off at the edge" };
+function judge(row) {
+  if (!row.lm) return { reason: "no_hand", size: "" };
+  const xs = [], ys = [];
+  for (let i = 0; i < 21; i++) { xs.push(row.lm[3 * i]); ys.push(row.lm[3 * i + 1]); }
+  const bw = (Math.max(...xs) - Math.min(...xs)) * row.img_w, bh = (Math.max(...ys) - Math.min(...ys)) * row.img_h;
+  const size = +(Math.max(bw, bh) / Math.min(row.img_w, row.img_h)).toFixed(3);
+  let reason = "";
+  if (row.det_conf < 0.5) reason = "low_threshold";
+  else if (row.mp_score !== "" && row.mp_score < MIN_SCORE) reason = "low_score";
+  else if (size < MIN_SIZE) reason = "small_hand";
+  else if (Math.min(...xs, ...ys) < -EDGE || Math.max(...xs, ...ys) > 1 + EDGE) reason = "cut_off";
+  return { reason, size };
+}
+$("redoBtn").addEventListener("click", () => resetCapture());
+
+// ---------- live loop ----------
+function drawHand(lms) {
+  const c = $("overlay"), v = $("video");
+  const W = c.clientWidth, H = c.clientHeight, dpr = devicePixelRatio || 1;
+  if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (!lms) return;
+  // object-fit:cover mapping from video pixels to box
+  const vw = v.videoWidth, vh = v.videoHeight, sc = Math.max(W / vw, H / vh), ox = (W - vw * sc) / 2, oy = (H - vh * sc) / 2;
+  const P = lms.map(p => [ox + p.x * vw * sc, oy + p.y * vh * sc]);
+  const E = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)";
+  E.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(...P[a]); ctx.lineTo(...P[b]); ctx.stroke(); });
+  ctx.fillStyle = "#e3120b"; P.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); });
+}
+function loop() {
+  const v = $("video");
+  if (!S.stream) return;
+  if (v.readyState >= 2 && S.mode === "VIDEO") {
+    let ts = performance.now(); if (ts <= S.lastMs) ts = S.lastMs + 1; S.lastMs = ts;
+    const t0 = performance.now();
+    try { S.lastRes = S.landmarker.detectForVideo(v, ts); S.lastRes.ms = performance.now() - t0; } catch (e) { S.lastRes = null; }
+    const lms = S.lastRes && S.lastRes.landmarks && S.lastRes.landmarks[0];
+    drawHand(lms);
+    if (!S.recording) $("camMsg").textContent = lms ? "Hand found. Press Record when ready." : "Looking for your hand…";
+  }
+  requestAnimationFrame(loop);
+}
+
+function frameRow(res, ms, src, burst, fi, w, h) {
+  const lms = res && res.landmarks && res.landmarks[0];
+  const hd = res && res.handedness && res.handedness[0] && res.handedness[0][0];
+  return { participant: S.code, label: GESTURES[S.idx][0], timestamp: new Date().toISOString(), handedness: S.hand,
+    mp_handedness: hd ? hd.categoryName : "", mp_score: hd ? +hd.score.toFixed(4) : "", detected: !!lms, mp_ms: +ms.toFixed(2),
+    source: src, burst, frame: fi, img_w: w, img_h: h, session: sess,
+    lm: lms ? lms.flatMap(p => [+p.x.toFixed(6), +p.y.toFixed(6), +p.z.toFixed(6)]) : null };
+}
+
+function resetCapture() {
+  S.pending = []; $("meter").style.width = "0"; $("nextBtn").disabled = true;
+  if ($("photoList")) $("photoList").innerHTML = "";
+  $("capState").textContent = S.live ? "Press Record, then hold the sign for 3 seconds." : `Take ${PHOTOS_PER} photos of this sign, one at a time.`;
+  $("recBtn").textContent = "Record";
+  if (!S.live) photoLabel();
+}
+
+$("recBtn").addEventListener("click", async () => {
+  if (S.recording) return;
+  S.recording = true; $("recBtn").disabled = true; $("nextBtn").disabled = true; S.pending = [];
+  const cnt = $("count"); cnt.hidden = false;
+  for (const n of [3, 2, 1]) { cnt.textContent = n; $("camMsg").textContent = "Get ready…"; await new Promise(r => setTimeout(r, 800)); }
+  cnt.hidden = true; $("camMsg").textContent = "Recording, hold still…";
+  const burst = `${S.code}_${GESTURES[S.idx][0]}_${Date.now().toString(36)}`, v = $("video");
+  for (let i = 0; i < FRAMES_TRY; i++) {
+    await new Promise(r => setTimeout(r, FRAME_GAP_MS));
+    const r = S.lastRes;
+    S.pending.push(frameRow(r, r ? r.ms : 0, "live", burst, i, v.videoWidth, v.videoHeight));
+    $("meter").style.width = ((i + 1) / FRAMES_TRY * 100) + "%";
+  }
+  S.recording = false; $("recBtn").disabled = false; afterBurst();
+});
+
+// Decode a phone photo the browser's own way (keeps EXIF rotation), then shrink it to at most 1280 px.
+function loadPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("this photo format could not be opened")); };
+    img.src = url;
+  });
+}
+function photoList() {
+  $("photoList").innerHTML = S.pending.map((r, i) => `<li>Photo ${i + 1}: ${r.accepted ? "good ✓" : "retake (" + WHY_SHORT[r.reject_reason] + ")"}</li>`).join("");
+}
+$("photoIn").addEventListener("change", async e => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length) return;
+  $("capState").textContent = "Reading the photo…";
+  try {
+    await setMode("IMAGE");
+    const burst = `${S.code}_${GESTURES[S.idx][0]}_${Date.now().toString(36)}`;
+    for (const f of files) {
+      let c;
+      try { c = await loadPhoto(f); }
+      catch (err) { $("capState").textContent = "That photo could not be opened (" + err.message + "). Please take it again."; continue; }
+      const t0 = performance.now(); let r = null, conf = 0.5;
+      try { r = S.landmarker.detect(c); } catch (err) { r = null; }
+      let ms = performance.now() - t0;
+      if (!(r && r.landmarks && r.landmarks.length)) {
+        // second try with lower detection thresholds; the row records which threshold found the hand
+        try {
+          if (!S.lowLm) S.lowLm = await S.vision.HandLandmarker.createFromOptions(S.fileset, { baseOptions: { modelAssetBuffer: S.buf, delegate: "CPU" }, numHands: 1, runningMode: "IMAGE", minHandDetectionConfidence: 0.2, minHandPresenceConfidence: 0.2, minTrackingConfidence: 0.2 });
+          const r2 = S.lowLm.detect(c);
+          if (r2 && r2.landmarks && r2.landmarks.length) { r = r2; conf = 0.2; }
+        } catch (err) {}
+      }
+      let crop = "full";
+      if (!(r && r.landmarks && r.landmarks.length)) {
+        // hand small in the picture: look in zoomed crops, then map the points back to the full photo
+        const W = c.width, H = c.height, k = 0.6, cw = Math.round(W * k), ch = Math.round(H * k);
+        const spots = [["centre", (W - cw) / 2, (H - ch) / 2], ["top-left", 0, 0], ["top-right", W - cw, 0], ["bottom-left", 0, H - ch], ["bottom-right", W - cw, H - ch]];
+        for (const [name, ox, oy] of spots) {
+          const cc = document.createElement("canvas"); cc.width = cw; cc.height = ch;
+          cc.getContext("2d").drawImage(c, ox, oy, cw, ch, 0, 0, cw, ch);
+          let r3 = null;
+          try { r3 = S.landmarker.detect(cc); } catch (err) {}
+          if (r3 && r3.landmarks && r3.landmarks.length) {
+            r = { handedness: r3.handedness, landmarks: [r3.landmarks[0].map(q => ({ x: (q.x * cw + ox) / W, y: (q.y * ch + oy) / H, z: q.z * cw / W }))] };
+            crop = name; conf = 0.5; break;
+          }
+        }
+      }
+      ms = performance.now() - t0;
+      const row = frameRow(r, ms, "photo", burst, "", c.width, c.height); row.det_conf = conf; row.det_crop = crop;
+      const q = judge(row), a = accCount();
+      row.attempt = S.pending.length; row.hand_size = q.size; row.reject_reason = q.reason;
+      row.accepted = !q.reason && a < PHOTOS_PER;
+      if (row.accepted) row.frame = a;   // 0 and 1 are the two accepted photos; rejected tries have no frame number
+      S.pending.push(row);
+      c.width = c.height = 0;
+    }
+  } catch (err) {
+    $("capState").textContent = "Something went wrong reading the photo (" + (err && err.message ? err.message : err) + "). Please try again.";
+  }
+  const got = accCount(), n = S.pending.length, bad = n - got, last = S.pending[n - 1];
+  $("meter").style.width = Math.min(100, got / PHOTOS_PER * 100) + "%";
+  photoList(); photoLabel();
+  if (got >= PHOTOS_PER) {
+    $("nextBtn").disabled = false;
+    $("capState").textContent = `Both photos are good. Tap "Save and next".`;
+  } else if (last && !last.accepted) {
+    $("capState").textContent = "Please take that photo again. " + WHY[last.reject_reason];
+    if (bad >= MAX_TRIES) { $("nextBtn").disabled = false; $("capState").textContent += ` If it keeps failing, you can tap "Save and next" to skip this sign.`; }
+  } else if (last) {
+    $("capState").textContent = `Photo ${got} is good. Take photo ${got + 1}.`;
+  }
+});
+
+function afterBurst() {
+  const got = S.pending.filter(x => x.detected).length, tried = S.pending.length;
+  const need = S.live ? 8 : 1;
+  if (got >= need) {
+    $("capState").textContent = S.live ? `Hand found in ${got} of ${tried} frames. Save it, or record again if you held the wrong sign.` : `Hand found in ${got} of ${tried} photos. Save it, or take the photos again if you held the wrong sign.`;
+    $("nextBtn").disabled = false; $("recBtn").textContent = "Record again";
+  } else {
+    $("capState").textContent = S.live ? `Hand found in only ${got} of ${tried} frames. Move a little further back, keep the whole hand in view and try again.` : `No hand found in these photos. Keep the whole hand in the picture, in good light, and try again.`;
+    $("recBtn").textContent = "Try again";
+  }
+}
+
+$("nextBtn").addEventListener("click", () => {
+  try {
+    if (!S.pending.length) return;
+    const done = GESTURES[S.idx][0], batch = S.pending.slice(); S.rows.push(...batch);
+    S.idx++; resetCapture();
+    if (S.idx >= GESTURES.length) { finish(); window.scrollTo(0, 0); return; }
+    renderStrip();
+    $("capState").textContent = `Saved "${done}". Next sign: ${GESTURES[S.idx][0]}. ` + $("capState").textContent;
+    $("stepLbl").scrollIntoView({ block: "start", behavior: "smooth" });
+  } catch (err) {
+    $("capState").textContent = "Could not save this sign (" + (err && err.message ? err.message : err) + "). Please tell the researcher.";
+  }
+});
+
+// ---------- CSV ----------
+const COLS = ["participant", "label", "timestamp", "handedness", "mp_handedness", "mp_score", "detected", "mp_ms", "source", "burst", "frame", "img_w", "img_h", "session", "det_conf", "det_crop"];
+const LMCOLS = []; for (let i = 0; i < 21; i++) LMCOLS.push("x" + i, "y" + i, "z" + i);
+const EXTRA = ["accepted", "reject_reason", "hand_size", "attempt"];   // added at the end so older files keep their layout
+function toCsv(rows) {
+  const esc = v => { const s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const out = [COLS.concat(LMCOLS, EXTRA).join(",")];
+  for (const r of rows) out.push(COLS.map(c => esc(r[c])).concat(r.lm ? r.lm.map(String) : LMCOLS.map(() => ""), EXTRA.map(c => esc(r[c]))).join(","));
+  return out.join("\n") + "\n";
+}
+
+function finish() {
+  $("s-cap").hidden = true; $("s-done").hidden = false;
+  if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+  const tb = $("sumTable").tBodies[0]; tb.innerHTML = "";
+  GESTURES.forEach(([g]) => {
+    const rs = S.rows.filter(r => r.label === g), tr = tb.insertRow();
+    [g, rs.filter(r => r.accepted).length, rs.length].forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i) td.className = "n"; });
+  });
+  $("csvBox").value = toCsv(S.rows);
+  const n = S.rows.filter(r => r.accepted).length;
+  $("doneMsg").textContent = `${n} good photos across the ten signs.`;
+}
+
+$("dlBtn").addEventListener("click", () => {
+  const name = `gesture_pilot_${S.code}_${new Date().toISOString().slice(0, 10)}.csv`;
+  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([$("csvBox").value], { type: "text/csv" }));
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("dlState").textContent = `Saved as ${name}. Please attach it in WhatsApp (paperclip, then Document).`;
+});
+function copyOld() {
+  const t = $("csvBox"); t.closest("details").open = true;
+  t.focus(); t.select(); t.setSelectionRange(0, t.value.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  return ok;
+}
+$("copyBtn").addEventListener("click", async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText($("csvBox").value); ok = true; } catch (e) { ok = copyOld(); }
+  $("dlState").textContent = ok ? "Copied. Now open WhatsApp, paste it into the chat with me and send it. Thank you!"
+    : "Copying did not work in this browser. The data is shown below: press and hold on it, choose Select All, then Copy, and paste it into WhatsApp.";
+  if (!ok) { const t = $("csvBox"); t.closest("details").open = true; t.focus(); t.select(); }
+});
+$("againBtn").addEventListener("click", () => { $("s-done").hidden = true; $("s-start").hidden = false; $("consent").checked = false; $("cam").hidden = false; $("photoBox").hidden = true; $("recBtn").hidden = false; $("photoBtnWrap").hidden = true; setMode("VIDEO"); updateStart(); });
+
+window.__pilot = { S, toCsv, GESTURES };
+loadModel();
+}
+</script>
+
+</body></html>

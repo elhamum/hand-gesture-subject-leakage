@@ -1,0 +1,17 @@
+model,scheme,acc_mean,acc_sd,f1_mean,f1_sd,setting
+FNN,sample,0.98834,0.000826,0.988333,0.00083,B pooled: sample
+FNN,subject_grouped,0.988271,0.001723,0.988246,0.001859,B pooled: subject_grouped
+RF,sample,0.9867,0.000781,0.986696,0.000784,B pooled: sample
+RF,subject_grouped,0.986455,0.001733,0.98642,0.001852,B pooled: subject_grouped
+SVM,sample,0.98832,0.000626,0.98831,0.000628,B pooled: sample
+SVM,subject_grouped,0.988406,0.001651,0.988391,0.001707,B pooled: subject_grouped
+kNN,sample,0.98672,0.000432,0.986708,0.000439,B pooled: sample
+kNN,subject_grouped,0.98645,0.00164,0.986421,0.001717,B pooled: subject_grouped
+FNN,LOSO,0.98204,0.024265,0.980917,0.026699,C small pool: LOSO
+FNN,sample,0.990163,0.001894,0.989932,0.001961,C small pool: sample
+RF,LOSO,0.980829,0.022684,0.979622,0.024661,C small pool: LOSO
+RF,sample,0.987528,0.00164,0.987196,0.001655,C small pool: sample
+SVM,LOSO,0.984833,0.020167,0.983949,0.021908,C small pool: LOSO
+SVM,sample,0.989928,0.00233,0.98964,0.002434,C small pool: sample
+kNN,LOSO,0.980897,0.024126,0.979591,0.026806,C small pool: LOSO
+kNN,sample,0.98946,0.001842,0.98918,0.001872,C small pool: sample
