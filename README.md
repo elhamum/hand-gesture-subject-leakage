@@ -8,11 +8,14 @@ Code for a study of how far reported accuracy in landmark-based gesture recognit
 |---|---|
 | `notebooks/hagrid_subject_wise.ipynb` | Main notebook: annotation download, features, training, subject-disjoint test with subject-bootstrap intervals, sample-level against subject-wise cross-validation, ablations, CPU latency, external test |
 | `notebooks/check_hand_direction.ipynb` | Hand direction in all HaGRIDv2 samples, using the models saved by the main notebook |
+| `notebooks/extra_experiments.ipynb` | Additional experiments: leakage grid (people against samples per person), intervals for the cross-validation gaps, equal training subsets, rotation augmentation and direction-free features, paired external differences |
 | `analysis/rotation_tests.py` | Rotation, mirroring and image-shape tests on the external photos |
 | `analysis/little_finger_and_shape.py` | Little finger set to horizontal, and hand-shape measures for the confused gestures |
-| `analysis/fig1_fig2.py`, `analysis/fig3_hand_direction.py` | Figures 1 to 3 of the paper |
+| `analysis/paired_external_variants.py` | Paired external difference between two rotation variants (unplanned, made after the results were seen) |
+| `analysis/paper_figures.py` | Figures 1 and 2 of the paper |
+| `analysis/leakage_plot.py` | Plot of the cross-validation results. It needs no external data or models |
 | `collection_page/index.html` | Web page used to collect the external landmarks |
-| `results/protocolBC_summary.csv` | Cross-validation means and SDs plotted in Figure 1 |
+| `results/protocolBC_summary.csv` | Cross-validation means and SDs (first run), drawn by `leakage_plot.py` |
 | `data/external_format_example.csv` | Column layout of an external landmark file, with placeholder values |
 
 ## Run the main notebook
@@ -25,6 +28,18 @@ To run it outside Colab, install `requirements.txt` and set `DATA_DIR` and `OUT_
 
 The notebook also writes the extracted feature table (`features_hagridv2_10class.csv.gz`, about 69 MB). It is not stored here because of its size. It holds no age, gender or race fields.
 
+## Run the additional experiments
+
+Run `notebooks/extra_experiments.ipynb` after the main notebook, on the same Google Drive. It needs the landmark cache, the four saved models and the external landmark files. It checks that the external set is the one in the paper (13 people, 232 photos) and stops if it is not. Results go to `extra_experiments/v1/`. Finished parts are saved, so an interrupted run continues where it stopped.
+
+The design is stated in the second cell and was fixed before any result of that notebook was seen. The FNN is retrained there with a batched version of the same network, so its numbers can differ slightly from the main notebook. The run reported in the paper used TensorFlow 2.22.0, while the main notebook used 2.21.0.
+
+To repeat the unplanned comparison of the two rotation variants, use the files that the notebook saves in `extra_experiments/v1/units/`:
+
+```bash
+python analysis/paired_external_variants.py path/to/external units/or_FNN_coords.npz units/or_FNN_coords_90-for-all.npz units/or_FNN_coords_gesture-bounded-rotation.npz
+```
+
 ## Run the analysis scripts
 
 These need the models saved by the main notebook (`FNN_seed0.keras`, `SVM_seed0.pkl`) and the external landmark files:
@@ -34,11 +49,11 @@ pip install -r requirements.txt
 export MODEL_DIR=path/to/model_checkpoints/<settings> WEBCAM_DIR=path/to/external OUT_DIR=output
 python analysis/rotation_tests.py
 python analysis/little_finger_and_shape.py
-python analysis/fig1_fig2.py
-python analysis/fig3_hand_direction.py
+python analysis/paper_figures.py
+python analysis/leakage_plot.py
 ```
 
-`fig1_fig2.py` draws Figure 1 without any external data and then stops if the files for Figure 2 are missing. The rotation results are diagnostic. They use the test photos and their labels, so they are not a measure of accuracy.
+The rotation results are diagnostic. They use the test photos and their labels, so they are not a measure of accuracy.
 
 Load the `.pkl` file only if you made it yourself, because opening a pickle file can run code.
 
