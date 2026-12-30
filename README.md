@@ -12,6 +12,7 @@ Code for a study of how far reported accuracy in landmark-based gesture recognit
 | `analysis/rotation_tests.py` | Rotation, mirroring and image-shape tests on the external photos |
 | `analysis/little_finger_and_shape.py` | Little finger set to horizontal, and hand-shape measures for the confused gestures |
 | `analysis/paired_external_variants.py` | Paired external difference between two rotation variants (unplanned, made after the results were seen) |
+| `analysis/grid_sensitivity.py` | How the leakage grid changes between draws of people and when one person is left out (added after the grid results were known) |
 | `analysis/paper_figures.py` | Figures 1 and 2 of the paper |
 | `analysis/leakage_plot.py` | Plot of the cross-validation results. It needs no external data or models |
 | `collection_page/index.html` | Web page used to collect the external landmarks |
@@ -38,6 +39,12 @@ To repeat the unplanned comparison of the two rotation variants, use the files t
 
 ```bash
 python analysis/paired_external_variants.py path/to/external units/or_FNN_coords.npz units/or_FNN_coords_90-for-all.npz units/or_FNN_coords_gesture-bounded-rotation.npz
+```
+
+To check how much the leakage grid depends on the draws of people, use the saved files and tables of the same run. This check was added after the grid results were known:
+
+```bash
+python analysis/grid_sensitivity.py extra_experiments/v1/units extra_experiments/v1/tables grid_sensitivity.csv
 ```
 
 ## Run the analysis scripts
